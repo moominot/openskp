@@ -86,3 +86,26 @@ def test_a_definition_without_dictionaries_has_none():
     model = SkpFile.open(str(pathlib.Path(__file__).parent / "fixtures" / "nesting_2021.skp")).parse()
     for definition in model.definitions.values():
         assert "dynamic_attributes" not in definition.attribute_dictionaries
+
+
+def test_instanced_scene_nodes_carry_their_definitions_dictionaries_stringified():
+    scene = SkpFile.open(str(FIXTURE)).build_instanced_scene()
+    (node,) = scene.scene_hierarchy.children
+    assert node.definition_name == "dc_fixture_box"
+    dynamic = node.definition_attribute_dictionaries["dynamic_attributes"]
+    assert dynamic == {k: str(v) for k, v in BOX_DYNAMIC.items()}
+    assert node.definition_attribute_dictionaries["fixture_custom"] == {
+        "note": "definition-level custom dictionary"}
+    # The instance's own values stay its own, and the root carries none.
+    assert node.properties == {"_hasbehaviors": "1.0",
+                               "_lenx_formula": "Shelf!Width/2", "lenx": "12.5"}
+    assert scene.scene_hierarchy.definition_attribute_dictionaries == {}
+
+
+def test_instanced_and_baked_scenes_agree_on_definition_dictionaries():
+    baked = SkpFile.open(str(FIXTURE)).build_scene()
+    instanced = SkpFile.open(str(FIXTURE)).build_instanced_scene()
+    (baked_node,) = baked.scene_hierarchy.children
+    (instanced_node,) = instanced.scene_hierarchy.children
+    assert (instanced_node.definition_attribute_dictionaries
+            == baked_node.definition_attribute_dictionaries)

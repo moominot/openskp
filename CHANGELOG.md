@@ -65,6 +65,16 @@ flag on the scene material).
 - Not read from classic (pre-2021) files yet (the C++ reader reads them from some, such as `gondola_v20.skp`). Fixture: `definition_attribute_dictionaries_2026.skp`
   (synthetic, saved by SketchUp 2026).
 
+### Added — Python: a definition's attribute dictionaries in the instanced scene (2021+ files)
+
+- `InstancedNode.definition_attribute_dictionaries` gives every node of `build_instanced_scene()`
+  the dictionaries of the definition it places, as `InstanceNode.definition_attribute_dictionaries`
+  already does for `build_scene()`: stringified like `properties`, once per definition, and shared
+  by all its placements. `properties` and `attribute_dictionaries` are unchanged, and
+  the root node's stays empty, as in `build_scene()`.
+- Not read from classic (pre-2021) files yet. Fixture: `definition_attribute_dictionaries_2026.skp`
+  (the one from the entry above).
+
 ### Added — C++: the entities a scene hides (#472)
 
 - `Page::hidden_entity_ids` lists the persistent ids of the entities a scene hides (SketchUp's

@@ -178,6 +178,11 @@ class InstancedNode:
     properties: Dict[str, str] = field(default_factory=dict)
     # See openskp.scene.InstanceNode.attribute_dictionaries.
     attribute_dictionaries: Dict[str, Dict[str, str]] = field(default_factory=dict)
+    # See openskp.scene.InstanceNode.definition_attribute_dictionaries: the
+    # dictionaries of the definition this node places, stringified like
+    # `properties` and shared by every placement of that definition. Empty
+    # for classic (pre-2021) files.
+    definition_attribute_dictionaries: Dict[str, Dict[str, str]] = field(default_factory=dict)
     mesh_resource_id: Optional[str] = None
     curve_resource_id: Optional[str] = None
     children: List["InstancedNode"] = field(default_factory=list)
@@ -292,6 +297,21 @@ def build_instanced_scene(
     materials_by_folder = parsed.get("materials_by_folder", {})
 
     logger.info("Building instanced scene: %d definitions available", len(defs_dict))
+
+    # Each definition's own dictionaries, stringified once and shared by
+    # every InstancedNode that places it - the same cache as build_scene's.
+    definition_dicts_cache: Dict[Any, Dict[str, Dict[str, str]]] = {}
+
+    def _definition_dicts(ref_idx) -> Dict[str, Dict[str, str]]:
+        cached = definition_dicts_cache.get(ref_idx)
+        if cached is None:
+            raw = (defs_dict.get(ref_idx) or {}).get("attribute_dictionaries") or {}
+            cached = {
+                name: {k: _core._stringify_vff_attr_value(v) for k, v in entries.items()}
+                for name, entries in raw.items()
+            }
+            definition_dicts_cache[ref_idx] = cached
+        return cached
 
     instance_counter = [0]
     active_definitions: set = set()
@@ -717,6 +737,7 @@ def build_instanced_scene(
                     position_mm=(round(tx, 2), round(ty, 2), round(tz, 2)),
                     properties=properties,
                     attribute_dictionaries=attribute_dicts,
+                    definition_attribute_dictionaries=_definition_dicts(ref_idx),
                     guid=inst.get("ref_guid") or "",
                     mesh_resource_id=mesh_resource_for(ref_idx, inst_color, l_name, inst_material),
                     curve_resource_id=curve_resource_for(ref_idx, l_name),
